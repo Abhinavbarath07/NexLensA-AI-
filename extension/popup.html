@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>NexLensA AI Fact Check</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>📰 NexLensA AI Fact Check</h1>
+      <p class="tagline">Verify before you trust.</p>
+    </header>
+
+    <main>
+      <section id="selection-mode" class="mode-panel" hidden>
+        <div class="mode-label">Fact Check Selection</div>
+        <h2>📝 Selected claim</h2>
+        <p id="selected-claim" class="claim-text"></p>
+        <p id="selection-meta" class="meta-text"></p>
+        <div id="selection-status" class="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <p id="page-title" class="page-title"></p>
+      <button id="check">🔍 Check with NexLensA AI Fact Check</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="result" hidden>
+        <div id="verdict" class="verdict"></div>
+        <h2>Why?</h2>
+        <p id="why"></p>
+        <section id="actually-wrap" hidden>
+          <h2>📰 What Actually Happened?</h2>
+          <p id="actually"></p>
+        </section>
+        <h2>🔎 Evidence</h2>
+        <div id="evidence"></div>
+        <h2>📰 Related News</h2>
+        <div id="related"></div>
+        <a id="full-report" href="#" target="_blank" rel="noreferrer">View Full Report →</a>
+      </section>
+
+      <section id="selection-result" hidden>
+        <div id="selection-summary" class="selection-summary"></div>
+        <div id="selection-claims"></div>
+      </section>
+    </main>
+
+    <footer>
+      <label for="api">App address</label>
+      <input id="api" type="url" placeholder="https://your-truthcheck-domain.com" />
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,162 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * TruthCheck AI — newspaper design system.
+ * Light: warm newsprint paper. Dark: late-night newsroom ink.
+ * All colors are oklch semantic tokens. Never hardcode colors in components.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-rule: var(--rule);
+  --color-supported: var(--supported);
+  --color-supported-soft: var(--supported-soft);
+  --color-contradicted: var(--contradicted);
+  --color-contradicted-soft: var(--contradicted-soft);
+  --color-misleading: var(--misleading);
+  --color-misleading-soft: var(--misleading-soft);
+  --color-unverified: var(--unverified);
+  --color-unverified-soft: var(--unverified-soft);
+}
+
+:root {
+  --radius: 0.25rem;
+  --background: oklch(0.968 0.012 85);
+  --foreground: oklch(0.21 0.015 60);
+  --paper: oklch(0.985 0.008 85);
+  --ink: oklch(0.18 0.012 60);
+  --rule: oklch(0.82 0.015 75);
+  --card: oklch(0.99 0.006 85);
+  --card-foreground: oklch(0.21 0.015 60);
+  --popover: oklch(0.99 0.006 85);
+  --popover-foreground: oklch(0.21 0.015 60);
+  --primary: oklch(0.24 0.018 60);
+  --primary-foreground: oklch(0.98 0.008 85);
+  --secondary: oklch(0.93 0.014 85);
+  --secondary-foreground: oklch(0.26 0.015 60);
+  --muted: oklch(0.93 0.012 85);
+  --muted-foreground: oklch(0.48 0.018 65);
+  --accent: oklch(0.62 0.14 225);
+  --accent-foreground: oklch(0.98 0.008 85);
+  --destructive: oklch(0.52 0.19 27);
+  --destructive-foreground: oklch(0.98 0.008 85);
+  --border: oklch(0.86 0.014 80);
+  --input: oklch(0.86 0.014 80);
+  --ring: oklch(0.62 0.14 225);
+  --supported: oklch(0.45 0.12 150);
+  --supported-soft: oklch(0.93 0.05 150);
+  --contradicted: oklch(0.51 0.19 27);
+  --contradicted-soft: oklch(0.94 0.05 27);
+  --misleading: oklch(0.55 0.13 80);
+  --misleading-soft: oklch(0.94 0.06 85);
+  --unverified: oklch(0.45 0.01 70);
+  --unverified-soft: oklch(0.92 0.008 80);
+}
+
+.dark {
+  --background: oklch(0.17 0.08 233);
+  --foreground: oklch(0.94 0.02 220);
+  --paper: oklch(0.21 0.07 233);
+  --ink: oklch(0.96 0.015 220);
+  --rule: oklch(0.36 0.05 230);
+  --card: oklch(0.215 0.065 233);
+  --card-foreground: oklch(0.94 0.02 220);
+  --popover: oklch(0.215 0.065 233);
+  --popover-foreground: oklch(0.94 0.02 220);
+  --primary: oklch(0.92 0.025 220);
+  --primary-foreground: oklch(0.15 0.08 233);
+  --secondary: oklch(0.27 0.05 228);
+  --secondary-foreground: oklch(0.94 0.02 220);
+  --muted: oklch(0.26 0.045 228);
+  --muted-foreground: oklch(0.76 0.04 220);
+  --accent: oklch(0.62 0.14 220);
+  --accent-foreground: oklch(0.98 0.01 220);
+  --destructive: oklch(0.62 0.18 27);
+  --destructive-foreground: oklch(0.12 0.04 220);
+  --border: oklch(0.34 0.04 228);
+  --input: oklch(0.34 0.04 228);
+  --ring: oklch(0.7 0.13 220);
+  --supported: oklch(0.72 0.14 150);
+  --supported-soft: oklch(0.28 0.05 150);
+  --contradicted: oklch(0.7 0.16 27);
+  --contradicted-soft: oklch(0.29 0.06 27);
+  --misleading: oklch(0.78 0.13 85);
+  --misleading-soft: oklch(0.3 0.05 85);
+  --unverified: oklch(0.75 0.01 80);
+  --unverified-soft: oklch(0.27 0.008 70);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+@utility paper-panel {
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 0 0 var(--color-rule);
+}
+
+@utility rule-top {
+  border-top: 3px double var(--color-rule);
+}
+
+@utility masthead-rule {
+  border-bottom: 3px double var(--color-rule);
+}
+
+@utility kicker {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}

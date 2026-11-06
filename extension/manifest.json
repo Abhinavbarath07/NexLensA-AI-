@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "NexLensA AI Fact Check",
+  "version": "2.0.0",
+  "description": "Fact-check the news article you are reading against current reporting from trusted sources.",
+  "permissions": ["activeTab", "tabs", "scripting", "storage", "contextMenus"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Check with NexLensA AI Fact Check"
+  }
+}
