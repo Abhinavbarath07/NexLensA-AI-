@@ -32,14 +32,14 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-1">
-          <nav className="flex items-center gap-1 font-sans text-sm">
+        <div className="flex shrink-0 items-center gap-1">
+          <nav className="flex items-center gap-0 font-sans text-xs sm:gap-1 sm:text-sm">
             {NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 activeOptions={{ exact: item.to === "/" }}
-                className="rounded-sm px-2.5 py-1.5 transition-colors hover:bg-muted"
+                className="whitespace-nowrap rounded-sm px-1.5 py-1.5 transition-colors hover:bg-muted sm:px-2.5"
                 activeProps={{ className: "bg-muted font-semibold underline underline-offset-4" }}
               >
                 {item.label}

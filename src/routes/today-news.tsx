@@ -657,7 +657,7 @@ function TodayNewsPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search topics, events, people, publications, or years"
-                className="min-h-11 w-full min-w-0 rounded-sm border border-input bg-background py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                className="min-h-11 w-full min-w-0 rounded-sm border border-input bg-background py-2.5 pl-9 pr-3 text-base outline-none focus:ring-2 focus:ring-ring md:text-sm"
               />
             </div>
           </section>

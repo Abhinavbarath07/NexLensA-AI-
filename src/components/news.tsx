@@ -118,7 +118,7 @@ export function EvidenceCard({ item }: { item: EvidenceItem }) {
 
 export function NewsCard({ article }: { article: Article }) {
   return (
-    <article className="paper-panel flex gap-3 rounded-sm p-3">
+    <article className="paper-panel flex min-w-0 gap-3 rounded-sm p-3">
       {article.image ? (
         <img
           src={article.image}
