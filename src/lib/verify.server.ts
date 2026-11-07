@@ -11,7 +11,7 @@ import {
   recencyBucket,
   searchNewsArticles,
 } from "./news.server.ts";
-import { detectTopic, SOURCES, type Topic } from "./sources.ts";
+import { detectTopic, SOURCES, sourcesForTopic, type Topic } from "./sources.ts";
 import { verifyClaimWithNlp } from "./nlp.server.ts";
 import type {
   Article,
@@ -30,7 +30,7 @@ function diagnostic(event: string, details: Record<string, unknown>): void {
 
 function isAuthoritativePrimarySource(article: Article): boolean {
   const identity = `${article.source} ${article.sourceId} ${article.url}`.toLowerCase();
-  return /(?:\.gov(?:\.|\/)|\.gov\.in(?:\/|$)|\.int(?:\/|$)|\bpib\b|\bnasa\b|\bnoaa\b|\bwho\b|\bunited nations\b|\belection commission\b|\breserve bank\b|\bministry\b|\bdepartment of\b|\bofficial\b|\bicc\b|\bbcci\b|\bfifa\b|\bolympics?\b)/i.test(
+  return /(?:\.gov(?:\.|\/)|\.gov\.in(?:\/|$)|\.int(?:\/|$)|\bpib\b|\bnasa\b|\bnoaa\b|\bwho\b|\bunited nations\b|\belection commission\b|\breserve bank\b|\bministry\b|\bdepartment of\b|\bofficial\b|\bicc\b|\bbcci\b|\bfifa\b|\buefa\b|\bfih\b|\bhockey india\b|\besa\b|\bbwf\b|\bolympics?(?:\.com)?\b|\bformula ?1\b)/i.test(
     identity,
   );
 }
@@ -319,12 +319,19 @@ function isFactualClaim(input: string): boolean {
   if (
     /^(?:what|who|when|where|why|how|which|is|are|do|does|did|can|could|would|should)\b/i.test(
       clean,
-    )
+    ) &&
+    !/^WHO\b/.test(clean)
   )
     return false;
-  return /\b(?:is|are|was|were|has|have|had|does|do|did|won|beat|beats|defeated|lost|launch|launched|founded|established|opened|closed|approved|passed|elected|arrested|died|killed|contains|includes|supports|opposes|means|began|begun|started|became|occurred|reached|ruled out|returned|announced|confirmed|signed|created|formed|published|resigned|appointed|acquired|released|discovered|recorded|recovered|scored|surpassed|failed|won|grew|fell|rose|increased|decreased|was born|came into force)\b/i.test(
-    clean,
-  );
+  const knownVerb =
+    /\b(?:is|are|was|were|has|have|had|does|do|did|won|beat|beats|defeated|lost|launched|landed|founded|established|opened|closed|approved|passed|elected|arrested|died|killed|contains|includes|supports|opposes|means|began|begun|started|became|occurred|reached|ruled out|returned|announced|confirmed|signed|created|formed|published|premiered|grossed|qualified|resigned|appointed|acquired|released|discovered|recorded|recovered|scored|surpassed|failed|grew|fell|rose|increased|decreased|was born|came into force)\b/i.test(
+      clean,
+    );
+  const pastTenseVerb =
+    /\b[a-z]{3,}ed\b|\b(?:went|came|took|made|gave|got|saw|held|built|sold|said|ran|flew|fought|led|met|paid|sent|set|struck|swept|wrote|broke|chose|drove|hit|put|shot|spoke|stole|threw|wore)\b/i.test(
+      clean,
+    );
+  return knownVerb || (pastTenseVerb && clean.split(/\s+/).length >= 4);
 }
 
 function isClaimLikeText(input: string): boolean {
@@ -344,8 +351,12 @@ function isClaimLikeText(input: string): boolean {
     return false;
   }
   const claimPattern =
-    /(?:\b(?:is|are|was|were|has|have|had|does|do|did|can|could|will|would|should|won|beat|beats|beaten|defeated|lost|loses|began|begun|started|became|occurred|reached|ruled out|returned|announced|confirmed|signed|created|formed|published|resigned|appointed|acquired|released|discovered|recorded|recovered|scored|surpassed|failed|grew|fell|rose|increased|decreased)\b|\?)|(?:^|\s)[A-Z][A-Za-z0-9'’.-]*(?:\s+[A-Z][A-Za-z0-9'’.-]*){0,3}\s+(?:is|are|was|were|has|have|had|does|do|did|can|could|will|would|should|won|beat|beats|beaten|defeated|lost|loses|began|started|ruled out|announced|confirmed|released)\b/i;
-  return claimPattern.test(clean);
+    /(?:\b(?:is|are|was|were|has|have|had|does|do|did|can|could|will|would|should|won|beat|beats|beaten|defeated|lost|loses|began|begun|started|became|occurred|reached|ruled out|returned|announced|confirmed|signed|created|formed|published|landed|premiered|grossed|qualified|resigned|appointed|acquired|released|discovered|recorded|recovered|scored|surpassed|failed|grew|fell|rose|increased|decreased)\b|\?)|(?:^|\s)[A-Z][A-Za-z0-9'’.-]*(?:\s+[A-Z][A-Za-z0-9'’.-]*){0,3}\s+(?:is|are|was|were|has|have|had|does|do|did|can|could|will|would|should|won|beat|beats|beaten|defeated|lost|loses|began|started|ruled out|announced|confirmed|released|landed|premiered|grossed|qualified|scored|signed)\b/i;
+  const pastTenseVerb =
+    /\b[a-z]{3,}ed\b|\b(?:went|came|took|made|gave|got|saw|held|built|sold|said|ran|flew|fought|led|met|paid|sent|set|struck|swept|wrote|broke|chose|drove|hit|put|shot|spoke|stole|threw|wore)\b/i.test(
+      clean,
+    );
+  return claimPattern.test(clean) || (pastTenseVerb && clean.split(/\s+/).length >= 4);
 }
 
 export function buildClaimVerificationDetails(
@@ -467,38 +478,8 @@ export function buildVerificationQuery(claim: string, hints?: string): string {
   return `${cleanClaim}\nHints: ${cleanHints}`.trim();
 }
 
-function isCricketClaim(text: string): boolean {
-  const value = text.toLowerCase();
-  const cricketSignals = [
-    "cricket",
-    "ipl",
-    "world cup",
-    "t20",
-    "odi",
-    "test match",
-    "bcci",
-    "icc",
-    "asia cup",
-    "wc 202",
-    "player",
-    "team",
-    "captain",
-    "bowler",
-    "batsman",
-    "wicket",
-    "inning",
-    "series",
-    "stadium",
-    "run rate",
-    "score",
-    "squad",
-    "retirement",
-    "transfer",
-    "injury",
-    "selection",
-    "final",
-  ];
-  return cricketSignals.some((signal) => value.includes(signal));
+function isTopicClaim(text: string, topic: Topic): boolean {
+  return topic !== "general" && detectTopic(text) === topic;
 }
 
 export function classifyClaimEvidence(
@@ -964,13 +945,7 @@ export async function runVerification(
   diagnostic("verification started", { claim: exactClaim, queries: searchQueries });
 
   const topic = detectTopic(researchQuery);
-  const isTamilClaim =
-    topic === "tamil" ||
-    /[\u0B80-\u0BFF]/.test(researchQuery) ||
-    /dinamalar|daily thanthi|dinamani|maalaimalar|tamil nadu|chennai|madurai|coimbatore|dmk|aiadmk|tvk|tamil newspaper|tamil news/i.test(
-      researchQuery,
-    );
-  const cricketMode = isCricketClaim(researchQuery) || topic === "cricket";
+  const topicClaim = isTopicClaim(researchQuery, topic);
   let rangeFrom = new Date("2020-01-01T00:00:00.000Z");
   let rangeTo = new Date();
 
@@ -987,14 +962,9 @@ export async function runVerification(
     rangeTo = new Date(Date.UTC(dateWindow.requestedYear, 11, 31, 23, 59, 59, 999));
   }
 
-  if (cricketMode) {
-    priorityTopics.push("cricket");
-  } else {
-    if (isTamilClaim) priorityTopics.push("tamil");
-    if (topic !== "general") priorityTopics.push(topic);
-    if (topic === "general" || isTamilClaim) priorityTopics.push("general");
-    if (topic !== "india" && topic !== "general") priorityTopics.push("india");
-  }
+  priorityTopics.push(topicClaim ? topic : "general");
+  if (!priorityTopics.includes("general")) priorityTopics.push("general");
+  if (!priorityTopics.includes("india")) priorityTopics.push("india");
 
   for (const candidateTopic of priorityTopics) {
     const articles = filterArticlesWithinRange(
@@ -1010,19 +980,6 @@ export async function runVerification(
   }
 
   pool = [...new Map(pool.map((article) => [article.url, article])).values()];
-
-  if (pool.length < 10 && !cricketMode) {
-    const extra = filterArticlesWithinRange(
-      await getTopicArticles(
-        "general",
-        14,
-        dateWindow.isHistorical ? { from: rangeFrom, to: rangeTo } : undefined,
-      ),
-      rangeFrom,
-      rangeTo,
-    );
-    pool = [...pool, ...extra];
-  }
 
   let candidates = rankArticles(pool, researchQuery, 24);
   if (candidates.length < 4) {
@@ -1078,7 +1035,7 @@ export async function runVerification(
     failedQueryCount > 0
       ? `Claim-specific search failed for ${failedQueryCount} of ${searchResult.statuses.length} queries; verdicts use only evidence retrieved from the remaining sources.`
       : null;
-    const base = buildFallbackResult(
+  const base = buildFallbackResult(
     raw,
     topic,
     pool,
@@ -1095,7 +1052,11 @@ export async function runVerification(
   if (!ai) return base; // Gemini unavailable: keep the old rule-based result
 
   const stance =
-    ai.verdict === "SUPPORTED" ? "supports" : ai.verdict === "CONTRADICTED" ? "contradicts" : "context";
+    ai.verdict === "SUPPORTED"
+      ? "supports"
+      : ai.verdict === "CONTRADICTED"
+        ? "contradicts"
+        : "context";
   const aiEvidence = ai.sources.map((s) => ({
     title: s.title,
     url: s.url,
@@ -1108,7 +1069,7 @@ export async function runVerification(
     stance,
   })) as unknown as EvidenceItem[];
 
-    const nlpAnalysis = buildClaimVerificationDetails(exactClaim, ai.verdict, ai.why);
+  const nlpAnalysis = buildClaimVerificationDetails(exactClaim, ai.verdict, ai.why);
   if (nlpAnalysis) {
     nlpAnalysis.reliableSources = ai.sources.map((s) => s.title);
   }
@@ -1122,29 +1083,296 @@ export async function runVerification(
     evidence: aiEvidence.length ? aiEvidence : base.evidence,
     verificationNote: "Checked with live Google Search (Gemini).",
     nlpAnalysis,
-
   };
 }
 
-export async function getLatest(topicInput: string): Promise<Article[]> {
-  const topic = topicInput as Topic;
-  const pool = await fetchTopicArticles(topic, 10);
-  const sorted = pool.sort(
-    (x, y) => new Date(y.publishedAt ?? 0).getTime() - new Date(x.publishedAt ?? 0).getTime(),
-  );
+type LatestCategory =
+  | "General"
+  | "Science"
+  | "Sports"
+  | "Space"
+  | "World"
+  | "Politics"
+  | "Healthcare"
+  | "Stock Market"
+  | "Business"
+  | "Education";
 
-  const bySource = new Map<string, Article[]>();
-  for (const a of sorted) {
-    const list = bySource.get(a.sourceId) ?? [];
-    list.push(a);
-    bySource.set(a.sourceId, list);
+type LatestStory = {
+  article: Article;
+  category: LatestCategory;
+  score: number;
+};
+
+const LATEST_CATEGORY_TOPICS: Record<LatestCategory, Topic[]> = {
+  General: [
+    "general",
+    "world",
+    "sports",
+    "cricket",
+    "football",
+    "hockey",
+    "otherSports",
+    "science",
+    "health",
+    "politics",
+    "business",
+    "stockMarket",
+    "education",
+  ],
+  Science: ["science"],
+  Sports: ["sports", "cricket", "football", "hockey", "otherSports"],
+  Space: ["science"],
+  World: ["world"],
+  Politics: ["politics"],
+  Healthcare: ["health"],
+  "Stock Market": ["stockMarket"],
+  Business: ["business"],
+  Education: ["education"],
+};
+
+const LATEST_CATEGORY_ALIASES: Record<string, LatestCategory> = {
+  general: "General",
+  science: "Science",
+  sports: "Sports",
+  space: "Space",
+  world: "World",
+  politics: "Politics",
+  healthcare: "Healthcare",
+  health: "Healthcare",
+  "stock market": "Stock Market",
+  stockmarket: "Stock Market",
+  business: "Business",
+  education: "Education",
+};
+
+const latestNewsCache = new Map<string, { expiresAt: number; articles: Article[] }>();
+const latestNewsRequests = new Map<string, Promise<Article[]>>();
+const LATEST_NEWS_CACHE_MS = 15 * 60 * 1000;
+
+const LOW_VALUE_NEWS_PATTERN =
+  /\b(?:celebrity\s+gossip|horoscope|lifestyle|you\s+won['’]?t\s+believe|shocking|live\s+blog|live\s+updates|live\s+coverage|as\s+it\s+happened|opinion|op-ed|editorial|columnist|top\s+\d+|best\s+\d+|most\s+amazing)\b/i;
+const SPACE_NEWS_PATTERN =
+  /\b(?:space|astronomy|astronaut|isro|nasa|esa|chandrayaan|aditya-l1|gaganyaan|mangalyaan|artemis|james webb|hubble|mars rover|satellite launch|space mission|rocket launch|orbit|lunar)\b/i;
+const SCIENCE_NEWS_PATTERN =
+  /\b(?:science|scientific|research|study|scientist|laboratory|physics|biology|chemistry|discovery|clinical trial)\b/i;
+const SPORTS_NEWS_PATTERN =
+  /\b(?:sport|cricket|ipl|football|soccer|fifa|uefa|hockey|fih|tennis|badminton|formula 1|f1|kabaddi|olympic|athletics|match|tournament|league|wicket|goal|championship|grand prix)\b/i;
+const STOCK_MARKET_PATTERN =
+  /\b(?:stock market|share price|shares|stocks|sensex|nifty|indices|index|equity market|market rally|market plunge|market closes|market opens|ipo|bse|nse)\b/i;
+const IMPORTANCE_PATTERN =
+  /\b(?:announces?|approves?|launch(?:es|ed)?|wins?|won|final|election|budget|policy|outbreak|mission|record|sensex|nifty|rbi|verdict|results?|exam|ban)\b/i;
+
+function getLatestCategory(value: string): LatestCategory {
+  return LATEST_CATEGORY_ALIASES[value.trim().toLowerCase()] ?? "General";
+}
+
+function inferLatestCategory(article: Article, topic: Topic): LatestCategory {
+  const text = `${article.title} ${article.summary}`;
+  if (topic === "stockMarket" || (topic === "business" && STOCK_MARKET_PATTERN.test(text))) {
+    return "Stock Market";
   }
-  const out: Article[] = [];
-  for (let round = 0; round < 4 && out.length < 12; round += 1) {
-    for (const list of bySource.values()) {
-      const item = list[round];
-      if (item && out.length < 12) out.push(item);
+  if (topic === "education") return "Education";
+  if (topic === "health") return "Healthcare";
+  if (topic === "politics") return "Politics";
+  if (topic === "world") return "World";
+  if (topic === "science") {
+    return SPACE_NEWS_PATTERN.test(text) ? "Space" : "Science";
+  }
+  if (["sports", "cricket", "football", "hockey", "otherSports"].includes(topic)) {
+    return "Sports";
+  }
+  if (topic === "business") return "Business";
+  if (SPACE_NEWS_PATTERN.test(text)) return "Space";
+  if (SPORTS_NEWS_PATTERN.test(text)) return "Sports";
+  if (/\b(?:health|healthcare|disease|outbreak|vaccine|medical|hospital|who|icmr)\b/i.test(text)) {
+    return "Healthcare";
+  }
+  if (SCIENCE_NEWS_PATTERN.test(text)) return "Science";
+  if (STOCK_MARKET_PATTERN.test(text)) return "Stock Market";
+  if (
+    /\b(?:politic|election|parliament|president|prime minister|government|minister)\b/i.test(text)
+  ) {
+    return "Politics";
+  }
+  if (/\b(?:business|company|companies|economy|trade|revenue|profit|bank|finance)\b/i.test(text)) {
+    return "Business";
+  }
+  if (
+    /\b(?:world|global|international|ukraine|gaza|israel|iran|china|russia|united nations)\b/i.test(
+      text,
+    )
+  ) {
+    return "World";
+  }
+  return "General";
+}
+
+function latestArticleMatchesCategory(
+  article: Article,
+  category: LatestCategory,
+  topic: Topic,
+): boolean {
+  const inferred = inferLatestCategory(article, topic);
+  if (category === "General") return true;
+  if (category === "Sports") return inferred === "Sports";
+  return inferred === category;
+}
+
+function latestArticleIsLowValue(article: Article): boolean {
+  return LOW_VALUE_NEWS_PATTERN.test(`${article.title} ${article.summary}`);
+}
+
+function articleAgeHours(article: Article, now: number): number {
+  if (!article.publishedAt) return Number.POSITIVE_INFINITY;
+  const publishedAt = new Date(article.publishedAt).getTime();
+  return Number.isFinite(publishedAt) ? Math.max(0, (now - publishedAt) / 3_600_000) : Infinity;
+}
+
+function latestArticleBaseScore(article: Article, now: number): number {
+  const ageHours = articleAgeHours(article, now);
+  const reliabilityScore = isAuthoritativePrimarySource(article) ? 8 : 4;
+  const recencyScore = ageHours <= 24 ? 6 : ageHours <= 48 ? 4 : ageHours <= 168 ? 2 : 0;
+  const importanceKeywords = new Set(
+    `${article.title} ${article.summary}`.toLowerCase().match(IMPORTANCE_PATTERN) ?? [],
+  ).size;
+  return reliabilityScore + recencyScore + Math.min(importanceKeywords, 4) * 2;
+}
+
+function titleSimilarity(first: Article, second: Article): boolean {
+  const firstWords = new Set(normalizedKeywords(first.title));
+  const secondWords = new Set(normalizedKeywords(second.title));
+  if (!firstWords.size || !secondWords.size) return false;
+  let shared = 0;
+  for (const word of firstWords) {
+    if (secondWords.has(word)) shared += 1;
+  }
+  const smallerTitleCoverage = shared / Math.min(firstWords.size, secondWords.size);
+  const unionCoverage = shared / (firstWords.size + secondWords.size - shared);
+  return shared >= 2 && (smallerTitleCoverage >= 0.75 || unionCoverage >= 0.5);
+}
+
+export function rankLatestNewsArticles(
+  articles: Article[],
+  limit = 12,
+  now = Date.now(),
+): Article[] {
+  const eligible = articles.filter(
+    (article) => isReliablePublisher(article) && !latestArticleIsLowValue(article),
+  );
+  const stories: LatestStory[][] = [];
+  for (const article of eligible) {
+    let story = stories.find((candidate) =>
+      candidate.some((item) => titleSimilarity(item.article, article)),
+    );
+    if (!story) {
+      story = [];
+      stories.push(story);
     }
+    story.push({
+      article,
+      category: inferLatestCategory(article, "general"),
+      score: latestArticleBaseScore(article, now),
+    });
   }
-  return out;
+
+  const rankedStories = stories
+    .map((story) => {
+      const uniqueSources = new Set(story.map((item) => item.article.sourceId)).size;
+      const best = [...story].sort((a, b) => b.score - a.score)[0];
+      return best
+        ? {
+            ...best,
+            score: best.score + uniqueSources * 5,
+          }
+        : null;
+    })
+    .filter((story): story is LatestStory => story !== null);
+  const importantStories = rankedStories
+    .filter((story) => story.score >= 12)
+    .sort(
+      (a, b) =>
+        b.score - a.score || articleAgeHours(a.article, now) - articleAgeHours(b.article, now),
+    )
+    .slice(0, limit);
+  const remaining = limit - importantStories.length;
+  if (remaining <= 0) return importantStories.map((story) => story.article);
+
+  const fallbackStories = rankedStories.filter((story) => story.score < 12);
+  const recentFallbacks = rankArticles(
+    fallbackStories.map((story) => story.article),
+    "",
+    remaining,
+  );
+  return [...importantStories.map((story) => story.article), ...recentFallbacks];
+}
+
+async function fetchLatestTopicArticles(
+  topic: Topic,
+  maxSources: number,
+  maxFeedsPerSource: number,
+): Promise<Article[]> {
+  const topicSources = new Map(
+    sourcesForTopic(topic)
+      .filter((source) => source.feeds[topic]?.length)
+      .slice(0, maxSources)
+      .map((source) => [source.id, source]),
+  );
+  const articles = await fetchTopicArticles(
+    topic,
+    Math.max(topicSources.size, 1),
+    undefined,
+    maxFeedsPerSource,
+  );
+  return articles.filter((article) => topicSources.has(article.sourceId));
+}
+
+async function loadLatestCategory(category: LatestCategory): Promise<Article[]> {
+  const topics = LATEST_CATEGORY_TOPICS[category];
+  const topicResults = await Promise.allSettled(
+    topics.map(async (topic) => {
+      const sourceLimit =
+        category !== "General" ? 16 : topic === "general" || topic === "world" ? 3 : 1;
+      return {
+        topic,
+        articles: await fetchLatestTopicArticles(topic, sourceLimit, 1),
+      };
+    }),
+  );
+  const filtered = topicResults.flatMap((result) => {
+    if (result.status !== "fulfilled") return [];
+    return result.value.articles.filter(
+      (article) =>
+        !latestArticleIsLowValue(article) &&
+        (category === "General" ||
+          latestArticleMatchesCategory(article, category, result.value.topic)),
+    );
+  });
+  const limit = category === "General" ? 12 : 8;
+  return rankLatestNewsArticles(filtered, limit);
+}
+
+export async function getLatest(topicInput: string): Promise<Article[]> {
+  const category = getLatestCategory(topicInput);
+  const cacheKey = category.toLowerCase();
+  const now = Date.now();
+  const cached = latestNewsCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) return cached.articles;
+
+  const inFlight = latestNewsRequests.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const request = loadLatestCategory(category).then((articles) => {
+    latestNewsCache.set(cacheKey, {
+      expiresAt: Date.now() + LATEST_NEWS_CACHE_MS,
+      articles,
+    });
+    return articles;
+  });
+  latestNewsRequests.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    latestNewsRequests.delete(cacheKey);
+  }
 }

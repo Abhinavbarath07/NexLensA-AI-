@@ -360,6 +360,7 @@ export async function fetchTopicArticles(
   topic: Topic,
   maxSources = 14,
   dateRange?: { from: Date; to: Date },
+  maxFeedsPerSource = 2,
 ): Promise<Article[]> {
   const sources = sourcesForTopic(topic).slice(0, maxSources);
   const jobs: Promise<Article[]>[] = [];
@@ -368,7 +369,7 @@ export async function fetchTopicArticles(
       topic === "sports" ? (s.feeds.cricket ?? s.feeds.general ?? s.feeds.india ?? []) : [];
     const feeds =
       topic === "sports" ? sportsFeeds : (s.feeds[topic] ?? s.feeds.general ?? s.feeds.india ?? []);
-    for (const f of feeds.slice(0, 2)) jobs.push(fetchFeed(f, s));
+    for (const f of feeds.slice(0, maxFeedsPerSource)) jobs.push(fetchFeed(f, s));
   }
   const results = await Promise.all(jobs);
   const articles = dedupe(results.flat());

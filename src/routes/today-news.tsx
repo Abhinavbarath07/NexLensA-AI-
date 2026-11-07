@@ -7,14 +7,16 @@ import type { Article, VerificationResult } from "@/lib/types";
 import { latestNews, verifyClaim } from "@/lib/verify.functions";
 
 const ARTICLE_CATEGORIES = [
-  "All",
-  "India",
-  "World",
-  "Business",
-  "Technology",
-  "Entertainment",
-  "Sports",
+  "General",
   "Science",
+  "Sports",
+  "Space",
+  "World",
+  "Politics",
+  "Healthcare",
+  "Stock Market",
+  "Business",
+  "Education",
 ] as const;
 
 type Category = (typeof ARTICLE_CATEGORIES)[number];
@@ -54,7 +56,7 @@ type DailyArticle = {
   source: string;
   date: string;
   publishedAt: string | null;
-  category: Exclude<Category, "All">;
+  category: Category;
   summary: string;
   image: string;
   content: string[];
@@ -75,16 +77,6 @@ export type TamilNewsItem = {
 const DEFAULT_NEWS_IMAGE =
   "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80";
 
-const LIVE_NEWS_TOPICS = [
-  "general",
-  "india",
-  "world",
-  "business",
-  "technology",
-  "sports",
-  "cinema",
-] as const;
-
 export function normalizeNewsSummary(value: string): string {
   return value
     .replace(/<[^>]+>/g, " ")
@@ -98,39 +90,27 @@ export function normalizeNewsSummary(value: string): string {
     .trim();
 }
 
-export function classifyNewsCategory(
-  headline: string,
-  summary = "",
-  source = "",
-): Exclude<Category, "All"> {
+export function classifyNewsCategory(headline: string, summary = "", source = ""): Category {
   const text = `${headline} ${summary} ${source}`.toLowerCase();
 
   if (
-    /(ai|chip|software|tech|technology|startup|app|cyber|gpu|cloud|robot|mobile|digital|device|platform)/i.test(
+    /(space|astronomy|astronaut|isro|nasa|esa|chandrayaan|aditya-l1|gaganyaan|mangalyaan|artemis|james webb|hubble|mars rover|satellite launch|space mission|rocket launch|orbit|lunar)/i.test(
       text,
     )
   ) {
-    return "Technology";
+    return "Space";
   }
 
   if (
-    /(market|stocks|stock|revenue|inflation|budget|bank|economy|startup|ipo|profit|merger|trade|rupee|dollar|business|finance)/i.test(
+    /(health|healthcare|world health organization|disease|outbreak|epidemic|pandemic|vaccine|vaccination|clinical trial|medical|hospital|medicine|cdc|nhs|mayo clinic|icmr)/i.test(
       text,
     )
   ) {
-    return "Business";
+    return "Healthcare";
   }
 
   if (
-    /(cricket|ipl|football|tennis|olympics|championship|match|tournament|goal|score|wicket|league|final|sports)/i.test(
-      text,
-    )
-  ) {
-    return "Sports";
-  }
-
-  if (
-    /(science|space|research|study|scientist|astronomy|satellite|lab|nasa|mars|climate|health|medical|biology|physics|genetics)/i.test(
+    /(science|scientific|research|study|scientist|laboratory|physics|biology|chemistry|discovery|clinical trial)/i.test(
       text,
     )
   ) {
@@ -138,16 +118,39 @@ export function classifyNewsCategory(
   }
 
   if (
-    /(film|movie|music|festival|actor|actress|streaming|series|podcast|celebrity|hollywood|bollywood|entertainment|award)/i.test(
+    /(cricket|ipl|football|soccer|fifa|uefa|hockey|fih|tennis|badminton|formula 1|formula one|\bf1\b|kabaddi|olympic|athletics|match|tournament|league|wicket|goal|championship|grand prix|sport)/i.test(
       text,
     )
   ) {
-    return "Entertainment";
+    return "Sports";
   }
 
   if (
-    /(bbc|guardian|al jazeera|dw|nytimes|new york times|reuters|associated press)/i.test(source) ||
-    /(ukraine|gaza|israel|iran|uk|usa|us |america|europe|global|china|russia|world|international|european|diplomacy|summit|sanctions|trade war|alliance|washington|beijing|tokyo|london|paris|zelensky|putin|biden|trump|united nations|nato)/i.test(
+    /\b(?:stock market|share price|shares|stocks|sensex|nifty|indices|index|equity market|market rally|market plunge|market closes|market opens|ipo|bse|nse)\b/i.test(
+      text,
+    )
+  ) {
+    return "Stock Market";
+  }
+
+  if (
+    /(education|school|university|college|student|students|exam|examination|ugc|cbse|nta|entrance test|curriculum|scholarship)/i.test(
+      text,
+    )
+  ) {
+    return "Education";
+  }
+
+  if (
+    /(politic|election|parliament|legislature|president|prime minister|chief minister|government|minister|political party|campaign|polling|vote count)/i.test(
+      text,
+    )
+  ) {
+    return "Politics";
+  }
+
+  if (
+    /(world|global|international|ukraine|gaza|israel|iran|china|russia|united nations|diplomacy|summit|sanctions)/i.test(
       text,
     )
   ) {
@@ -155,48 +158,64 @@ export function classifyNewsCategory(
   }
 
   if (
-    /(india|delhi|mumbai|bengaluru|chennai|modi|government|parliament|uttar pradesh|karnataka|telangana|rajasthan|up|bharat|state|cabinet)/i.test(
+    /(business|company|companies|economy|economic|trade|export|manufacturing|revenue|inflation|budget|bank|startup|profit|merger|rupee|dollar|finance)/i.test(
       text,
     )
   ) {
-    return "India";
+    return "Business";
   }
-
-  return "India";
+  if (
+    /(bbc|guardian|al jazeera|dw|nytimes|new york times|reuters|associated press)/i.test(source)
+  ) {
+    return "World";
+  }
+  return "General";
 }
 
-function formatNewsDate(dateValue: string | null): string {
+function formatRelativePublishedTime(dateValue: string | null, now = Date.now()): string {
   if (!dateValue) {
-    return "Recently updated";
+    return "Time not reported";
   }
 
   const parsed = new Date(dateValue);
   if (Number.isNaN(parsed.getTime())) {
-    return dateValue;
+    return "Time not reported";
   }
 
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(parsed);
+  const elapsedMinutes = Math.max(0, Math.floor((now - parsed.getTime()) / 60_000));
+  if (elapsedMinutes < 1) return "Just now";
+  if (elapsedMinutes < 60) return `${elapsedMinutes} minute${elapsedMinutes === 1 ? "" : "s"} ago`;
+  const elapsedHours = Math.floor(elapsedMinutes / 60);
+  if (elapsedHours < 24) return `${elapsedHours} hour${elapsedHours === 1 ? "" : "s"} ago`;
+  const elapsedDays = Math.floor(elapsedHours / 24);
+  return `${elapsedDays} day${elapsedDays === 1 ? "" : "s"} ago`;
 }
 
-function normalizeLiveNewsArticle(article: Article): DailyArticle | null {
+function normalizeLiveNewsArticle(
+  article: Article,
+  selectedCategory: Category,
+): DailyArticle | null {
   const headline = article.title?.trim();
   const url = article.url?.trim();
   const summary = normalizeNewsSummary(article.summary ?? "");
 
-  if (!headline || !url || !/^https?:\/\//i.test(url) || !summary) {
+  if (!headline || !url || !/^https?:\/\//i.test(url)) {
     return null;
   }
 
+  const inferredCategory = classifyNewsCategory(headline, summary, article.source);
   return {
     id: `${article.sourceId ?? article.source ?? "news"}-${headline}-${url}`,
     headline,
     source: article.source,
-    date: formatNewsDate(article.publishedAt),
-    publishedAt: article.publishedAt ?? new Date().toISOString(),
-    category: classifyNewsCategory(headline, summary, article.source),
+    date: formatRelativePublishedTime(article.publishedAt),
+    publishedAt: article.publishedAt,
+    category:
+      selectedCategory === "General"
+        ? inferredCategory
+        : selectedCategory === "Science" && inferredCategory === "Space"
+          ? "Space"
+          : selectedCategory,
     summary,
     image: article.image || DEFAULT_NEWS_IMAGE,
     content: [summary],
@@ -274,17 +293,6 @@ const TAMIL_NADU_WEATHER_NEWS: WeatherNewsItem[] = [
     date: "Today",
   },
 ];
-
-const LIVE_NEWS_CATEGORY_FILTERS = [
-  "All",
-  "India",
-  "World",
-  "Business",
-  "Technology",
-  "Sports",
-  "Science",
-  "Entertainment",
-] as const;
 
 export function inferTamilCategory(headline: string): TamilCategory | "Other" {
   const value = headline.toLowerCase();
@@ -436,13 +444,13 @@ export const Route = createFileRoute("/today-news")({
 
 function TodayNewsPage() {
   const fetchLatest = useServerFn(latestNews);
-  const [category, setCategory] = useState<Category>("All");
+  const [category, setCategory] = useState<Category>("General");
   const [newsView, setNewsView] = useState<NewsView>("english");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>("");
   const [englishLastUpdated, setEnglishLastUpdated] = useState<string>("");
   const [liveNews, setLiveNews] = useState<DailyArticle[]>([]);
-  const [newsLoading, setNewsLoading] = useState(false);
+  const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [indiaWeather, setIndiaWeather] = useState<WeatherItem[]>([]);
   const [tamilWeather, setTamilWeather] = useState<WeatherItem[]>([]);
@@ -468,25 +476,19 @@ function TodayNewsPage() {
     }
   }, []);
 
-  const loadLiveNews = useCallback(async () => {
-    setNewsLoading(true);
-    setNewsError(null);
+  const loadLiveNews = useCallback(
+    async (selectedCategory: Category = category) => {
+      setNewsLoading(true);
+      setNewsError(null);
+      setLiveNews([]);
 
-    try {
-      const topicResults = await Promise.all(
-        [...new Set(LIVE_NEWS_TOPICS.flatMap((topic) => [topic]))].map((topic) =>
-          fetchLatest({ data: { topic } }),
-        ),
-      );
+      try {
+        const articles = await fetchLatest({ data: { topic: selectedCategory } });
+        const normalized: DailyArticle[] = articles
+          .map((article: Article) => normalizeLiveNewsArticle(article, selectedCategory))
+          .filter((article): article is DailyArticle => Boolean(article));
 
-      const normalized: DailyArticle[] = topicResults
-        .flatMap((articles: Article[]) =>
-          articles.map((article) => normalizeLiveNewsArticle(article)),
-        )
-        .filter((article): article is DailyArticle => Boolean(article));
-
-      const deduped = normalized
-        .filter((article, index, array) => {
+        const deduped = normalized.filter((article, index, array) => {
           const key = `${article.headline.toLowerCase()}|${article.source.toLowerCase()}|${article.url}`;
           return (
             index ===
@@ -496,22 +498,21 @@ function TodayNewsPage() {
                 key,
             )
           );
-        })
-        .sort(
-          (first, second) =>
-            new Date(second.publishedAt ?? 0).getTime() -
-            new Date(first.publishedAt ?? 0).getTime(),
-        );
+        });
 
-      setLiveNews(deduped);
-      setEnglishLastUpdated(new Date().toLocaleString("en-IN"));
-    } catch {
-      setNewsError("Live news is temporarily unavailable right now. Please try again in a moment.");
-      setLiveNews([]);
-    } finally {
-      setNewsLoading(false);
-    }
-  }, [fetchLatest]);
+        setLiveNews(deduped);
+        setEnglishLastUpdated(new Date().toLocaleString("en-IN"));
+      } catch {
+        setNewsError(
+          "Live news is temporarily unavailable right now. Please try again in a moment.",
+        );
+        setLiveNews([]);
+      } finally {
+        setNewsLoading(false);
+      }
+    },
+    [category, fetchLatest],
+  );
 
   useEffect(() => {
     void loadLiveNews();
@@ -533,16 +534,13 @@ function TodayNewsPage() {
   }, [loadLiveNews, loadWeather]);
 
   const filteredArticles = useMemo(() => {
-    const categoryFiltered = liveNews.filter((article) => {
-      return category === "All" || article.category === category;
-    });
-
     const rawQuery = query.trim();
+    const limit = category === "General" ? 12 : 8;
     if (!rawQuery) {
-      return categoryFiltered.slice(0, 7);
+      return liveNews.slice(0, limit);
     }
 
-    return searchTodayNewsArticles(categoryFiltered, rawQuery).slice(0, 7);
+    return searchTodayNewsArticles(liveNews, rawQuery, limit).slice(0, limit);
   }, [category, liveNews, query]);
 
   useEffect(() => {
@@ -879,11 +877,15 @@ function TodayNewsPage() {
       ) : !filteredArticles.length ? (
         <section className="paper-panel mt-6 rounded-sm p-8 text-center">
           <p className="font-display text-2xl">
-            No sufficiently relevant articles found for this search.
+            {query.trim()
+              ? "No sufficiently relevant articles found for this search."
+              : "No updates right now"}
           </p>
-          <p className="mt-2 text-muted-foreground">
-            Try a more specific topic, publication name, event, or date.
-          </p>
+          {query.trim() ? (
+            <p className="mt-2 text-muted-foreground">
+              Try a more specific topic, publication name, event, or date.
+            </p>
+          ) : null}
         </section>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_1.35fr]">
@@ -901,36 +903,50 @@ function TodayNewsPage() {
           </div>
           <div className="space-y-3">
             {filteredArticles.map((article) => (
-              <button
+              <article
                 key={article.id}
-                type="button"
-                onClick={() => setSelectedId(article.id)}
-                className={`paper-panel block w-full rounded-sm p-3 text-left transition-colors ${
+                className={`paper-panel rounded-sm p-3 transition-colors ${
                   selectedArticle?.id === article.id
                     ? "border-accent bg-accent/5"
                     : "hover:bg-muted"
                 }`}
               >
-                <div className="flex items-start gap-3">
-                  <img
-                    src={article.image}
-                    alt={article.headline}
-                    className="hidden h-20 w-24 rounded-sm object-cover sm:block"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                      <span>{article.category}</span>
-                      <span>•</span>
-                      <span>{article.source}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(article.id)}
+                  className="block w-full text-left"
+                >
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={article.image}
+                      alt={article.headline}
+                      className="hidden h-20 w-24 rounded-sm object-cover sm:block"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                        <span>{article.category}</span>
+                        <span>•</span>
+                        <span>{article.source}</span>
+                      </div>
+                      <h2 className="font-display text-lg leading-tight">{article.headline}</h2>
+                      <p className="mt-2 text-xs text-muted-foreground">{article.date}</p>
+                      {article.summary ? (
+                        <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
+                          {article.summary}
+                        </p>
+                      ) : null}
                     </div>
-                    <h2 className="font-display text-lg leading-tight">{article.headline}</h2>
-                    <p className="mt-2 text-xs text-muted-foreground">{article.date}</p>
-                    <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
-                      {article.summary}
-                    </p>
                   </div>
-                </div>
-              </button>
+                </button>
+                <a
+                  href={article.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="mt-3 inline-flex items-center gap-1 font-sans text-sm font-semibold text-accent hover:underline"
+                >
+                  Open original article <ExternalLink className="size-3.5" />
+                </a>
+              </article>
             ))}
           </div>
 
@@ -1098,10 +1114,14 @@ function extractYearFromArticleDate(article: DailyArticle): number | null {
   return parsed.getUTCFullYear();
 }
 
-export function searchTodayNewsArticles(articles: DailyArticle[], query: string): DailyArticle[] {
+export function searchTodayNewsArticles(
+  articles: DailyArticle[],
+  query: string,
+  limit = 12,
+): DailyArticle[] {
   const trimmed = query.trim();
   if (!trimmed) {
-    return articles.slice(0, 7);
+    return articles.slice(0, limit);
   }
 
   const normalized = normalizeSearchText(trimmed);
@@ -1125,7 +1145,7 @@ export function searchTodayNewsArticles(articles: DailyArticle[], query: string)
   if (requestedSource && !queryTokens.length) {
     return articles
       .filter((article) => article.source.toLowerCase().includes(requestedSource.toLowerCase()))
-      .slice(0, 7);
+      .slice(0, limit);
   }
 
   const ranked = articles
@@ -1190,5 +1210,5 @@ export function searchTodayNewsArticles(articles: DailyArticle[], query: string)
     }
   }
 
-  return [...unique.values()].slice(0, 7);
+  return [...unique.values()].slice(0, limit);
 }

@@ -137,7 +137,7 @@ function extractSource(url: string): string {
 }
 
 export const summariseArticle = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => Input.parse(data))
+  .validator((data: unknown) => Input.parse(data))
   .handler(async ({ data }): Promise<ArticleSummaryResult> => {
     const rawUrl = data.url.trim();
     try {

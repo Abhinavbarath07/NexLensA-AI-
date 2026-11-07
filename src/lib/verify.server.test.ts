@@ -17,6 +17,7 @@ import {
   classifyClaimEvidence,
   extractExactClaim,
   generateSearchQueries,
+  rankLatestNewsArticles,
   runVerification,
   secondPassVerification,
 } from "./verify.server.ts";
@@ -87,6 +88,62 @@ describe("buildClaimHints", () => {
     assert.match(hints, /historical/i);
     assert.match(hints, /1945/i);
     assert.match(hints, /exact event\/year/i);
+  });
+});
+
+describe("rankLatestNewsArticles", () => {
+  it("ranks important cross-source stories first, then fills with reliable recent reports", () => {
+    const now = Date.parse("2026-11-07T07:30:00.000Z");
+    const ranked = rankLatestNewsArticles(
+      [
+        {
+          ...article(
+            "NASA announces a lunar mission launch",
+            "The mission has a new launch date.",
+            "NASA (official)",
+            "2026-11-07T04:30:00.000Z",
+          ),
+          sourceId: "nasa-official",
+          url: "https://www.nasa.gov/news/lunar-mission",
+        },
+        {
+          ...article(
+            "NASA announces lunar mission with new launch date",
+            "The agency confirmed the upcoming mission.",
+            "BBC News World",
+            "2026-11-07T05:30:00.000Z",
+          ),
+          sourceId: "bbcworld",
+        },
+        {
+          ...article(
+            "Regional council meets over weekend",
+            "Officials discussed routine local matters.",
+            "BBC News World",
+            "2026-11-07T06:30:00.000Z",
+          ),
+          sourceId: "bbcworld",
+        },
+        article(
+          "Horoscope: your shocking week ahead",
+          "You won't believe what happens next.",
+          "BBC News World",
+          "2026-11-07T07:00:00.000Z",
+        ),
+        article(
+          "Unofficial blog announces a major mission",
+          "Unverified reports claim a launch is planned.",
+          "Random Blog",
+          "2026-11-07T07:10:00.000Z",
+        ),
+      ],
+      3,
+      now,
+    );
+
+    assert.equal(ranked.length, 2);
+    assert.equal(ranked[0]?.sourceId, "nasa-official");
+    assert.equal(ranked[1]?.title, "Regional council meets over weekend");
   });
 });
 

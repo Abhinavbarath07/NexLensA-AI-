@@ -11,7 +11,7 @@ const Input = z.object({
 });
 
 export const verifyClaim = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => Input.parse(data))
+  .validator((data: unknown) => Input.parse(data))
   .handler(async ({ data }): Promise<VerificationResult> => {
     const apiKey = process.env["LOVABLE_API_KEY"]?.trim();
     const { runVerification } = await import("./verify.server");
@@ -21,7 +21,7 @@ export const verifyClaim = createServerFn({ method: "POST" })
 const LatestInput = z.object({ topic: z.string().default("general") });
 
 export const latestNews = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => LatestInput.parse(data ?? {}))
+  .validator((data: unknown) => LatestInput.parse(data ?? {}))
   .handler(async ({ data }): Promise<Article[]> => {
     const { getLatest } = await import("./verify.server");
     return getLatest(data.topic);

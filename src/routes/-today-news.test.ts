@@ -64,11 +64,11 @@ describe("today-news live feed helpers", () => {
   it("classifies current stories into the supported live-news sections", () => {
     assert.equal(
       classifyNewsCategory("AI chip startup unveils next-gen processor in Bengaluru"),
-      "Technology",
+      "Business",
     );
     assert.equal(
       classifyNewsCategory("India records strong new export growth in manufacturing"),
-      "India",
+      "Business",
     );
     assert.equal(
       classifyNewsCategory("Championship final sets up dramatic late comeback in cricket"),
@@ -78,6 +78,11 @@ describe("today-news live feed helpers", () => {
       classifyNewsCategory("Global leaders discuss tariff revisions at the summit"),
       "World",
     );
+    assert.equal(classifyNewsCategory("NASA announces a new lunar mission"), "Space");
+    assert.equal(classifyNewsCategory("Researchers report a new biology study"), "Science");
+    assert.equal(classifyNewsCategory("Nifty rises after RBI policy announcement"), "Stock Market");
+    assert.equal(classifyNewsCategory("CBSE announces the examination schedule"), "Education");
+    assert.equal(classifyNewsCategory("ICMR publishes new vaccine guidance"), "Healthcare");
   });
 
   it("finds genuinely relevant topic, person, event and newspaper results without filling with unrelated news", () => {
@@ -87,7 +92,7 @@ describe("today-news live feed helpers", () => {
         headline: "Chennai floods disrupt traffic after heavy rain",
         summary: "Heavy rain in Chennai caused flooding and traffic disruption across the city.",
         source: "The Hindu",
-        category: "India",
+        category: "General",
         url: "https://example.com/chennai-floods",
         date: "2025-11-12T00:00:00.000Z",
         image: "",
@@ -99,7 +104,7 @@ describe("today-news live feed helpers", () => {
         headline: "Bengaluru startup expands AI lab in city",
         summary: "Company launches new AI hub amid a busy week for city tech firms.",
         source: "Times of India",
-        category: "Technology",
+        category: "General",
         url: "https://example.com/bengaluru-ai",
         date: "2025-11-13T00:00:00.000Z",
         image: "",
@@ -123,7 +128,7 @@ describe("today-news live feed helpers", () => {
         headline: "The Hindu publishes on Tamil Nadu politics and election updates",
         summary: "Coverage tracks local political discussions in Tamil Nadu.",
         source: "The Hindu",
-        category: "India",
+        category: "General",
         url: "https://example.com/hindu-tamilnadu-politics",
         date: "2025-01-12T00:00:00.000Z",
         image: "",
@@ -135,7 +140,7 @@ describe("today-news live feed helpers", () => {
         headline: "Dinamalar covers Chennai rain emergency updates",
         summary: "Local rainfall emergency and public safety measures in Chennai.",
         source: "Dinamalar",
-        category: "India",
+        category: "General",
         url: "https://example.com/dinamalar-chennai-rain",
         date: "2025-11-12T00:00:00.000Z",
         image: "",
@@ -147,7 +152,7 @@ describe("today-news live feed helpers", () => {
         headline: "Another unrelated story about a local festival in Delhi",
         summary: "Festival in Delhi draws large crowds this week.",
         source: "NDTV",
-        category: "India",
+        category: "General",
         url: "https://example.com/delhi-festival",
         date: "2025-11-20T00:00:00.000Z",
         image: "",
