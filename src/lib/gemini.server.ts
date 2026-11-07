@@ -9,8 +9,7 @@ export type GeminiVerdict = {
 };
 
 const SYSTEM = `You are NexLensA AI, a strict news fact-checker.
-Use Google Search to check the claim against current, reliable sources. Never answer from memory alone.
-
+Check the claim ONLY against the articles provided (and Google Search results if available). Never answer from memory. If the articles do not clearly cover the claim, answer UNVERIFIED. Only state details that appear in the articles.
 Rules:
 - Find at least 2 independent reliable sources (official bodies, Reuters, AP, BBC, PTI, The Hindu, etc.).
 - Check that the event happened in the time period the claim implies.
@@ -76,7 +75,10 @@ ${evidence || "(none)"}`;
     const text: string = (cand?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
-    if (start < 0 || end < 0) return null;
+    if (start < 0 || end < 0) {
+      console.warn("[gemini] no JSON in reply:", text.slice(0, 500));
+      return null;
+    }
     const parsed = JSON.parse(text.slice(start, end + 1));
 
     const verdicts = ["SUPPORTED", "CONTRADICTED", "MISLEADING", "UNVERIFIED"];

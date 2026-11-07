@@ -1049,7 +1049,10 @@ export async function runVerification(
   );
 
   const ai = await geminiVerify({ claim: exactClaim, hints: hintText, articles: forModel });
-  if (!ai) return base; // Gemini unavailable: keep the old rule-based result
+    const groundingOn = process.env["GEMINI_GROUNDING"] !== "off";
+  if (!ai) return base;
+  if (!groundingOn && forModel.length < 3) return base; // too little evidence: don't let the AI guess
+  if (groundingOn && ai.sources.length === 0) return base; // search returned nothing // Gemini unavailable: keep the old rule-based result
 
   const stance =
     ai.verdict === "SUPPORTED"
